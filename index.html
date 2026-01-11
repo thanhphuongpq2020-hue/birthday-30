@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>One Offering</title>
+
+<style>
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: #0f0f12;
+  font-family: -apple-system, system-ui;
+  color: #f5f5f5;
+  overflow: hidden;
+}
+
+/* CONTAINER */
+.container {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  user-select: none;
+}
+
+/* HEART */
+.heart {
+  position: relative;
+  width: 180px;
+  height: 160px;
+  margin-bottom: 20px;
+}
+
+.heart::before,
+.heart::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  width: 90px;
+  height: 140px;
+  background: #8b0000;
+  border-radius: 90px 90px 0 0;
+}
+
+.heart::before {
+  left: 90px;
+  transform: rotate(-45deg);
+  transform-origin: 0 100%;
+}
+
+.heart::after {
+  left: 0;
+  transform: rotate(45deg);
+  transform-origin: 100% 100%;
+}
+
+/* GLOW */
+@keyframes glow {
+  0%   { box-shadow: 0 0 0 rgba(255,100,100,0); }
+  40%  { box-shadow: 0 0 28px rgba(255,120,120,0.7); }
+  100% { box-shadow: 0 0 12px rgba(255,100,100,0.4); }
+}
+
+.heart.glow::before,
+.heart.glow::after {
+  animation: glow 1.4s ease-out forwards;
+}
+
+/* SYMBOLS */
+.symbols {
+  display: flex;
+  gap: 40px;
+  margin-top: 10px;
+}
+
+.symbol {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: #1e1e26;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  cursor: grab;
+  touch-action: none;
+}
+
+.hidden {
+  visibility: hidden;
+}
+
+/* FINAL TEXT */
+.final-text {
+  margin-top: 20px;
+  font-size: 15px;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+
+.final-text.show {
+  opacity: 0.85;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+  <div id="heart" class="heart"></div>
+
+  <div class="symbols" id="symbols">
+    <div id="a" class="symbol">●</div>
+    <div id="b" class="symbol">●</div>
+  </div>
+
+  <div id="finalText" class="final-text">Received.</div>
+
+</div>
+
+<script>
+const heart = document.getElementById("heart");
+const symbolsBox = document.getElementById("symbols");
+const finalText = document.getElementById("finalText");
+const a = document.getElementById("a");
+const b = document.getElementById("b");
+
+const OFFERED_KEY = "one-offering-done";
+
+if (localStorage.getItem(OFFERED_KEY)) {
+  symbolsBox.style.display = "none";
+  finalText.style.display = "none";
+}
+
+let placed = { a: false, b: false };
+
+function enableDrag(el, key) {
+  let ox = 0, oy = 0;
+
+  el.addEventListener("pointerdown", e => {
+    ox = e.clientX - el.getBoundingClientRect().left;
+    oy = e.clientY - el.getBoundingClientRect().top;
+    el.setPointerCapture(e.pointerId);
+  });
+
+  el.addEventListener("pointermove", e => {
+    if (!el.hasPointerCapture(e.pointerId)) return;
+    el.style.position = "fixed";
+    el.style.left = e.clientX - ox + "px";
+    el.style.top = e.clientY - oy + "px";
+  });
+
+  el.addEventListener("pointerup", e => {
+    el.releasePointerCapture(e.pointerId);
+
+    const h = heart.getBoundingClientRect();
+    const s = el.getBoundingClientRect();
+
+    if (
+      s.left > h.left &&
+      s.right < h.right &&
+      s.top > h.top &&
+      s.bottom < h.bottom
+    ) {
+      el.classList.add("hidden");
+      placed[key] = true;
+      checkComplete();
+    }
+  });
+}
+
+function checkComplete() {
+  if (placed.a && placed.b) {
+    heart.classList.add("glow");
+    finalText.classList.add("show");
+    symbolsBox.style.display = "none";
+    localStorage.setItem(OFFERED_KEY, "true");
+  }
+}
+
+enableDrag(a, "a");
+enableDrag(b, "b");
+</script>
+
+</body>
+</html>
